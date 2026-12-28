@@ -2328,6 +2328,20 @@
     renderHistory(data || []);
   }
 
+  // Datos del reloj (COROS): solo se muestran los que existan
+  function watchStatsHtml(w) {
+    const stats = [];
+    if (w.duration_minutes) {
+      const total = Math.round(w.duration_minutes);
+      const h = Math.floor(total / 60), m = total % 60;
+      stats.push(`⏱️ <strong>${h ? `${h} h ${m} min` : `${m} min`}</strong>`);
+    }
+    if (w.avg_hr) stats.push(`❤️ <strong>${w.avg_hr} ppm</strong>`);
+    if (w.calories) stats.push(`🔥 <strong>${w.calories} kcal</strong>`);
+    if (stats.length === 0) return '';
+    return `<div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px">${stats.map(s => `<span>${s}</span>`).join('')}</div>`;
+  }
+
   function renderHistory(list) {
     document.getElementById('history-list-view').style.display = 'block';
     document.getElementById('history-detail-view').style.display = 'none';
@@ -2340,6 +2354,7 @@
       const date = new Date(w.date + 'T12:00:00').toLocaleDateString('es-ES', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
       const dateStr = date.charAt(0).toUpperCase() + date.slice(1);
       const session = w.routine_sessions?.name || 'Entrenamiento libre';
+      const watchStats = watchStatsHtml(w);
       return `
         <div class="card" style="cursor:pointer;transition:border-color 0.15s" onclick="openWorkoutDetail('${w.id}')"
           onmouseover="this.style.borderColor='var(--blue)'" onmouseout="this.style.borderColor='var(--border)'">
@@ -2347,6 +2362,7 @@
             <div>
               <div style="font-weight:600;font-size:15px">${dateStr}</div>
               <div style="font-size:13px;color:var(--gray);margin-top:3px">${escapeHtml(session)}</div>
+              ${watchStats ? `<div style="margin-top:6px">${watchStats}</div>` : ''}
               ${w.notes ? `<div style="font-size:12px;color:var(--gray);margin-top:4px;font-style:italic">${escapeHtml(w.notes)}</div>` : ''}
             </div>
             <span style="color:var(--blue);font-size:18px">→</span>
@@ -2378,6 +2394,15 @@
     });
 
     let html = '';
+
+    // Reloj
+    const watchStats = watchStatsHtml(workout);
+    if (watchStats) {
+      html += `<div class="card" style="margin-bottom:14px">
+        <div style="font-size:12px;font-weight:600;color:var(--gray);margin-bottom:6px">DATOS DEL RELOJ</div>
+        ${watchStats}
+      </div>`;
+    }
 
     // Ejercicios
     Object.values(byExercise).forEach(ex => {
